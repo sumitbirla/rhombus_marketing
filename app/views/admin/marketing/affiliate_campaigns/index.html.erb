@@ -1,4 +1,4 @@
-<%= link_to new_admin_marketing_affiliate_campaign_path, class: 'btn btn-sm btn-default pull-right' do %>
+<%= link_to new_admin_marketing_affiliate_campaign_path, class: 'btn btn-sm btn-outline-secondary float-end' do %>
   <i class="fa fa-plus"></i> New campaign
 <% end %>
 
@@ -6,7 +6,7 @@
 
 
 <%= will_paginate @affiliate_campaigns %>
-<table class="table table-striped table-condensed">
+<table class="table table-striped table-sm">
   <tr>
     <th>ID</th>
     <th>Affiliate</th>

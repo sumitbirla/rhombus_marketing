@@ -1,7 +1,4 @@
 <style>
-    .form-horizontal .control-label {
-        width: 90px;
-    }
 
     ul {
         list-style-type: none;
@@ -10,17 +7,17 @@
 
 <h2><%= @email_subscriber.email %></h2>
 <% unless @email_subscriber.last_error.blank? %>
-  <div class="bs-callout bs-callout-danger">
+  <div class="alert alert-danger">
     <pre><%= @email_subscriber.last_error %></pre>
   </div>
 <% end %>
 <hr/>
 
-<%= simple_form_for [:admin, :marketing, @email_subscriber] do |f| %>
+<%= simple_form_for [:admin, :marketing, @email_subscriber], html: { class: "row" } do |f| %>
 
   <div class="col-md-7">
     <% unless @email_subscriber.id.nil? %>
-      <table class="table table-bordered table-condensed summary">
+      <table class="table table-bordered table-sm summary">
         <%= obj_property @email_subscriber, :created_at, label: "Signed up" %>
         <%= obj_property @email_subscriber, :ip_address, label: "IP address" %>
         <%= obj_property(@email_subscriber, :affiliate_campaign, label: "Source", default: 'organic') %>
@@ -45,9 +42,9 @@
 
 
   <div class="col-md-5">
-    <div class="panel panel-info">
-      <div class="panel-heading">Subscriptions</div>
-      <div class="panel-body">
+    <div class="card mb-3 border-info-subtle card-info">
+      <div class="card-header">Subscriptions</div>
+      <div class="card-body">
         <ul>
           <% EmailList.all.each do |list|
             checked = ''
