@@ -7,7 +7,6 @@
 <%= will_paginate @email_lists %>
 <table class="table table-striped table-sm">
   <tr>
-    <th>ID</th>
     <th>Name</th>
     <th>Last Dispatch</th>
     <th class="calign">Subcribers</th>
@@ -20,7 +19,6 @@
     cnt = @counts.find { |x| x[0] == list.id }
   %>
     <tr>
-      <td><%= list.id %></td>
       <td><%= link_to list.name, admin_marketing_email_subscribers_path(email_list_id: list.id) %></td>
       <td><%= cnt[3] ? systime_short(cnt[3]) : "- never -" %></td>
       <td class="calign"><%= number_with_delimiter(cnt[1], delimiter: ",") %></td>
