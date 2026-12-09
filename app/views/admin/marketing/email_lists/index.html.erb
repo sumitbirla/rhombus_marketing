@@ -22,7 +22,7 @@
     <tr>
       <td><%= list.id %></td>
       <td><%= link_to list.name, admin_marketing_email_subscribers_path(email_list_id: list.id) %></td>
-      <td><%= cnt[3] ? systime(cnt[3]) : "- never -" %></td>
+      <td><%= cnt[3] ? systime_short(cnt[3]) : "- never -" %></td>
       <td class="calign"><%= number_with_delimiter(cnt[1], delimiter: ",") %></td>
       <td class="calign"><%= cnt[2] %></td>
       <td class="calign"><%= tick list.auto_subscribe %></td>

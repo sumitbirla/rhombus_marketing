@@ -32,8 +32,8 @@
       <td class="calign"><%= tick subscriber.opted_out %></td>
       <td class="calign"><%= tick subscriber.reported_spam %></td>
       <td class="calign"><%= subscriber.bounces %></td>
-      <td class="light"><%= systime subscriber.created_at %></td>
-      <td class="light"><%= subscriber.last_seen.nil? ? "-" : systime(subscriber.last_seen) %></td>
+      <td class="light"><%= systime_short subscriber.created_at %></td>
+      <td class="light"><%= subscriber.last_seen.nil? ? "-" : systime_short(subscriber.last_seen) %></td>
       <td>
         <%= link_to "edit", edit_admin_marketing_email_subscriber_path(subscriber) %> &nbsp;
         <%= link_to "delete",

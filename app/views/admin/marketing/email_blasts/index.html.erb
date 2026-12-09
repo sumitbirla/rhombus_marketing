@@ -20,7 +20,7 @@
   </tr>
   <% @email_blasts.each do |blast| %>
     <tr>
-      <td class="light"><%= systime blast.scheduled_time %></td>
+      <td class="light"><%= systime_short blast.scheduled_time %></td>
       <td><%= link_to blast.title, edit_admin_marketing_email_blast_path(blast) %></td>
       <td><%= link_to blast.email_list, edit_admin_marketing_email_list_path(blast.email_list) %></td>
       <td><%= blast.sent %></td>
