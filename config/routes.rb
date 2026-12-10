@@ -1,6 +1,6 @@
 Rails.application.routes.draw do
   
-  resources :email_subscribers
+  resources :email_subscribers, only: :create
   resources :affiliates
   
   get "/aff/:id" => "affiliates#capture"
