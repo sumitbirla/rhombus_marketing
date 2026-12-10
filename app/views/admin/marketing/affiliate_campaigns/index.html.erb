@@ -32,9 +32,9 @@
       <td class="text-center"><%= number_with_delimiter campaign.unique_clicks %></td>
       <td class="text-center"><%= number_with_delimiter campaign.signups %></td>
       <td class="text-center"><%= number_with_delimiter campaign.orders %></td>
-      <td class="ralign">
-        <%= link_to "edit", edit_admin_marketing_affiliate_campaign_path(campaign) %> &nbsp;
-        <%= link_to "delete",
+      <td class="actions ralign">
+        <%= row_icon_link :edit, edit_admin_marketing_affiliate_campaign_path(campaign) %>
+        <%= row_icon_link :delete,
                     {action: "destroy", id: campaign.id},
                     method: :delete,
                     data: {confirm: "Are you sure?"} %>

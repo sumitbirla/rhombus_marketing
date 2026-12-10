@@ -55,8 +55,8 @@
         <% end %>
       </td>
       <td class="actions">
-        <%= link_to "edit", edit_admin_marketing_email_subscriber_path(subscriber) %>
-        <%= link_to "delete",
+        <%= row_icon_link :edit, edit_admin_marketing_email_subscriber_path(subscriber) %>
+        <%= row_icon_link :delete,
                     {action: "destroy", id: subscriber.id},
                     method: :delete,
                     data: {confirm: "Delete subscriber #{subscriber.email}?"} %>

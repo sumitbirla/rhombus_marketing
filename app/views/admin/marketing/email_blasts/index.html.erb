@@ -37,10 +37,10 @@
           <span class="badge text-bg-secondary">pending</span>
         <% end %>
       </td>
-      <td>
-        <%= link_to "edit", edit_admin_marketing_email_blast_path(blast) %> &nbsp;
+      <td class="actions">
+        <%= row_icon_link :edit, edit_admin_marketing_email_blast_path(blast) %>
         <% unless blast.dispatched? %>
-          <%= link_to "delete",
+          <%= row_icon_link :delete,
                       {action: "destroy", id: blast.id},
                       method: :delete,
                       data: {confirm: "Are you sure?"} %>

@@ -38,11 +38,11 @@
         <% if list.user_managable %><span class="badge text-bg-light border" title="Shown on the account email preferences page, where users can opt in or out">User managed</span><% end %>
       </td>
       <td class="actions">
-        <%= link_to "edit", edit_admin_marketing_email_list_path(list) %>
+        <%= row_icon_link :edit, edit_admin_marketing_email_list_path(list) %>
         <% if with_blasts.include?(list.id) %>
           <span class="text-body-tertiary" title="Email blasts use this list, so it can't be deleted"><i class="fa fa-lock"></i></span>
         <% else %>
-          <%= link_to "delete",
+          <%= row_icon_link :delete,
                       {action: "destroy", id: list.id},
                       method: :delete,
                       data: {confirm: "Delete the list #{list.name}? Its #{pluralize(cnt[1].to_i, 'subscription')} will be deleted too."} %>
