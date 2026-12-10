@@ -5,7 +5,7 @@ class Admin::Marketing::EmailSubscribersController < Admin::BaseController
 
     @email_subscribers = EmailSubscriber.order(created_at: :desc)
     @email_subscribers = @email_subscribers.where(id: EmailSubscription.select("email_subscriber_id").where(email_list_id: params[:email_list_id])) unless params[:email_list_id].blank?
-    @email_subscribers = @email_subscribers.where("email LIKE '%#{params[:q]}%'") unless params[:q].nil?
+    @email_subscribers = @email_subscribers.where("email LIKE ?", "%#{EmailSubscriber.sanitize_sql_like(params[:q])}%") if params[:q].present?
 
     respond_to do |format|
       format.html { @email_subscribers = @email_subscribers.paginate(page: params[:page], per_page: @per_page) }
