@@ -11,7 +11,7 @@ class Admin::Marketing::EmailBlastsController < Admin::BaseController
   end
 
   def new
-    @email_blast = authorize EmailBlast.new(title: 'New email blast')
+    @email_blast = authorize EmailBlast.new
 
     # copy from email and name from previous blast
     prev = EmailBlast.order(scheduled_time: :desc).first
@@ -80,7 +80,7 @@ class Admin::Marketing::EmailBlastsController < Admin::BaseController
   end
 
   def test
-    eb = EmailBlast.find(params[:id])
+    eb = authorize EmailBlast.find(params[:id]), :update?
     test_blast = eb.dup
     test_list = EmailList.find_by(name: "Test Email Recipients")
 
@@ -115,7 +115,9 @@ class Admin::Marketing::EmailBlastsController < Admin::BaseController
   private
 
   def email_blast_params
-    params.require(:email_blast).permit!
+    params.require(:email_blast).permit(:title, :approved, :scheduled_time, :email_list_id, :voucher_group_id,
+                                        :from_name, :from_email, :subject, :html_body_url, :text_body_url,
+                                        :html, :body)
   end
 
 end

@@ -25,7 +25,7 @@ Rails.application.routes.draw do
       resources :email_subscribers
       resources :email_blasts do 
         member do
-          get "test"
+          post "test"
         end
       end
       resources :affiliate_campaigns

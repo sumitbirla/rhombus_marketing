@@ -1,85 +1,120 @@
-<% if @email_blast.persisted? %>
-  <div class="float-end">
-
-    <% unless @email_blast.html_body_url.blank? %>
-      <%= link_to @email_blast.html_body_url, target: "_new", class: 'btn btn-sm btn-outline-secondary' do %>
-        <i class="fa fa-glasses"></i> HTML Preview
+<% eb = @email_blast %>
+<% if eb.persisted? %>
+  <div class="float-end d-flex gap-2">
+    <% if eb.html_body_url.present? %>
+      <%= link_to eb.html_body_url, target: "_blank", rel: "noopener", class: 'btn btn-sm btn-outline-secondary' do %>
+        <i class="fa fa-eye"></i> Preview HTML
       <% end %>
     <% end %>
-
-    <%= link_to test_admin_marketing_email_blast_path(@email_blast), class: 'btn btn-sm btn-outline-secondary' do %>
-      <i class="fa fa-arrow-circle-right"></i> Test Dispatch
+    <%= link_to test_admin_marketing_email_blast_path(eb), method: :post, class: 'btn btn-sm btn-outline-secondary',
+                data: { confirm: "Send a test copy of \"#{eb.subject}\" to the Test Email Recipients list now?" } do %>
+      <i class="fa fa-paper-plane"></i> Send test
     <% end %>
-
   </div>
 <% end %>
 
-<h2><%= @email_blast.title %></h2>
-<% unless @email_blast.dispatch_time.nil? %>
-  <div class="alert alert-info">This email blast was dispatched
-    at <%= systime @email_blast.dispatch_time %></div>
+<h2 class="mb-1"><i class="fa fa-envelope"></i> <%= eb.persisted? ? eb.title_was : "New email blast" %></h2>
+<% if eb.persisted? %>
+  <div class="mb-2 d-flex flex-wrap gap-2 align-items-center text-body-secondary small">
+    <% if eb.dispatched %>
+      <span class="badge text-bg-success">Sent</span>
+    <% elsif eb.approved %>
+      <span class="badge text-bg-info">Approved</span>
+    <% else %>
+      <span class="badge text-bg-secondary">Draft</span>
+    <% end %>
+    <% if eb.test %><span class="badge text-bg-warning">Test</span><% end %>
+    <% if eb.dispatch_time %><span>Sent <%= systime eb.dispatch_time %></span><% end %>
+  </div>
 <% end %>
-<%= render 'admin/shared/error_messages', object: @email_blast %>
 <hr/>
 
-<div class="col-md-10">
-  <%= simple_form_for [:admin, :marketing, @email_blast] do |f| %>
+<% if eb.dispatch_time %>
+  <div class="alert alert-info"><i class="fa fa-circle-info"></i> This blast has already been sent; changes here don't affect the emails that went out.</div>
+<% end %>
+<% if eb.last_error.present? %>
+  <div class="alert alert-danger"><i class="fa fa-triangle-exclamation"></i> <%= eb.last_error %></div>
+<% end %>
 
-    <%= f.input :title %>
-    <%= f.input :approved %>
-    <%= f.input :scheduled_time, as: :datetimepicker %>
-    <%= f.association :email_list %>
-    <%= f.association :voucher_group %>
-    <hr/>
-    <%= f.input :from_name %>
-    <%= f.input :from_email %>
-    <%= f.input :subject %>
-    <%= f.input :html_body_url %>
-    <%= f.input :text_body_url %>
-    <%= f.input :html %>
-    <%= f.input :body, input_html: {rows: 16} %>
+<%= simple_form_for [:admin, :marketing, eb], admin_layout: :vertical, html: { class: "admin-edit" } do |f| %>
+  <%= render 'admin/shared/error_messages', object: eb %>
 
-    <%= button_tag "Save changes", :class => "btn btn-primary", data: {disable_with: "<i class='fa fa-spinner fa-spin'></i> Please wait ..."} %>
+  <div class="row g-4 mb-4">
+    <div class="col-xl-8">
+      <div class="card mb-4">
+        <div class="card-header">Message</div>
+        <div class="card-body row g-3">
+          <%= f.input :title, hint: "For your reference; recipients don't see it", wrapper_html: { class: "col-12 mb-0" } %>
+          <%= f.input :from_name, wrapper_html: { class: "col-sm-6 mb-0" } %>
+          <%= f.input :from_email, input_html: { type: "email" }, wrapper_html: { class: "col-sm-6 mb-0" } %>
+          <%= f.input :subject, wrapper_html: { class: "col-12 mb-0" } %>
+        </div>
+      </div>
 
-  <% end %>
-</div>
+      <div class="card">
+        <div class="card-header">Content</div>
+        <div class="card-body row g-3">
+          <%= f.input :html_body_url, label: "HTML body URL", input_html: { placeholder: "https://…" }, wrapper_html: { class: "col-sm-6 mb-0" } %>
+          <%= f.input :text_body_url, label: "Text body URL", input_html: { placeholder: "https://…" }, wrapper_html: { class: "col-sm-6 mb-0" } %>
+          <div class="col-12">
+            <div class="form-check mb-0">
+              <%= f.check_box :html, class: "form-check-input" %>
+              <%= f.label :html, "Body is HTML", class: "form-check-label" %>
+            </div>
+          </div>
+          <%= f.input :body, input_html: { rows: 16, class: "admin-mono small" }, wrapper_html: { class: "col-12 mb-0" } %>
+        </div>
+      </div>
+    </div>
 
+    <div class="col-xl-4">
+      <div class="card mb-4">
+        <div class="card-header">Sending</div>
+        <div class="card-body row g-3">
+          <%= f.association :email_list, collection: EmailList.order(:name), wrapper_html: { class: "col-12 mb-0" } %>
+          <%= f.input :scheduled_time, label: "Send at", as: :datetimepicker, wrapper_html: { class: "col-12 mb-0" } %>
+          <%= f.association :voucher_group, label: "Voucher group", wrapper_html: { class: "col-12 mb-0" } %>
+          <div class="col-12">
+            <div class="form-check mb-0">
+              <%= f.check_box :approved, class: "form-check-input" %>
+              <%= f.label :approved, "Approved", class: "form-check-label" %>
+            </div>
+          </div>
+        </div>
+      </div>
 
-<% unless @email_blast.id.nil? %>
-  <div class="col-md-2">
-    <table class="table table-bordered table-sm summary">
-      <tr>
-        <td>Sent:</td>
-        <td><%= @email_blast.sent %></td>
-      </tr>
-      <tr>
-        <td>Opens:</td>
-        <td><%= @email_blast.opens %></td>
-      </tr>
-      <tr>
-        <td>Clicks:</td>
-        <td><%= @email_blast.clicks %></td>
-      </tr>
-      <tr>
-        <td>Bounces:</td>
-        <td><%= @email_blast.bounces %></td>
-      </tr>
-      <tr>
-        <td>Sales:</td>
-        <td><%= @email_blast.sales %></td>
-      </tr>
-    </table>
+      <% if eb.persisted? %>
+        <div class="card">
+          <div class="card-header">Results</div>
+          <table class="table table-sm summary admin-details mb-0">
+            <% [["Sent", eb.sent], ["Opens", eb.opens], ["Clicks", eb.clicks], ["Bounces", eb.bounces], ["Sales", eb.sales]].each do |label, n| %>
+              <tr>
+                <td><%= label %></td>
+                <td class="text-end">
+                  <%= number_with_delimiter n.to_i %>
+                  <% if label != "Sent" && eb.sent.to_i > 0 && n.to_i > 0 %>
+                    <span class="small text-body-secondary ms-1"><%= number_to_percentage(100.0 * n.to_i / eb.sent.to_i, precision: 1) %></span>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </table>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="d-flex align-items-center gap-3">
+    <%= button_tag "Save blast", class: "btn btn-primary", data: {disable_with: "<i class='fa fa-spinner fa-spin'></i> Saving…"} %>
+    <%= link_to "Cancel", admin_marketing_email_blasts_path, class: "btn btn-link text-body-secondary" %>
   </div>
 <% end %>
 
 
-<% content_for :title do %>
-  Email Lists: <%= @email_blast.title %>
-<% end %>
-
+<% content_for :title, eb.persisted? ? "Email blast #{eb.title_was}" : "New email blast" %>
 
 <% content_for :breadcrumbs do %>
   <li><a href="#">Marketing</a></li>
-  <li><%= link_to "Email Blasts", admin_marketing_email_blasts_path %></li>
-  <li class="active"><%= @email_blast.title %></li>
+  <li><%= link_to "Email blasts", admin_marketing_email_blasts_path %></li>
+  <li class="active"><%= eb.persisted? ? eb.title_was : "New" %></li>
 <% end %>
