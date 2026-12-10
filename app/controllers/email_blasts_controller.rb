@@ -1,25 +1,40 @@
 class EmailBlastsController < ApplicationController
+  include SafeRedirects
 
-  # all links in email get redirected from here
+  # A 1x1 transparent GIF, so the pixel does not depend on the app having
+  # public/pixel.gif.
+  PIXEL_GIF = Base64.decode64("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7").freeze
+
+  # All links in a blast go through here: count the click, then redirect.
+  # dest may be a path on this site, or a full URL that appears in the
+  # blast's own body; anything else goes to the home page, so the link
+  # cannot be used to send people to arbitrary sites.
   def redirect
-    ActiveRecord::Base.connection.execute("UPDATE mktg_email_blasts SET clicks=clicks+1 WHERE uuid='#{params[:uuid]}'")
-    cookies[:ebuuid] = {value: params[:uuid], expires: 1.day.from_now}
+    blast = EmailBlast.find_by(uuid: params[:uuid].to_s) if params[:uuid].present?
+    if blast
+      EmailBlast.update_counters(blast.id, clicks: 1)
+      cookies[:ebuuid] = {value: blast.uuid, expires: 1.day.from_now}
+    end
 
-    if params[:dest].blank?
-      redirect_to root_url
+    dest = params[:dest].to_s
+    if (path = safe_redirect_path(dest))
+      redirect_to path
+    elsif blast && dest.match?(%r{\Ahttps?://}i) && blast.body.to_s.include?(dest)
+      redirect_to dest, allow_other_host: true
     else
-      redirect_to params[:dest]
+      redirect_to root_url
     end
   end
 
-  # when an email is viewed, there is an embedded transarent image
-  # <img src="<%= web_url %>/image/pixel?guid=[GUID]" alt=""/>
+  # When an email is viewed, an embedded transparent image loads this.
+  # <img src="<%= web_url %>/pixel?uuid=[UUID]" alt=""/>
   def pixel
-    if params[:uuid]
-      ActiveRecord::Base.connection.execute("UPDATE mktg_email_blasts SET opens=opens+1 WHERE uuid='#{params[:uuid]}'")
-    elsif params[:acid]
-      ActiveRecord::Base.connection.execute("UPDATE mktg_affiliate_campaigns SET opens=opens+1 WHERE id=#{params[:acid]}")
+    if params[:uuid].present?
+      EmailBlast.where(uuid: params[:uuid].to_s).update_all("opens = opens + 1")
+    elsif (acid = params[:acid].to_s[/\A\d+\z/])
+      AffiliateCampaign.update_counters(acid.to_i, opens: 1)
     end
-    send_file Rails.root.join('public', 'pixel.gif')
+    response.headers["Cache-Control"] = "no-store"
+    send_data PIXEL_GIF, type: "image/gif", disposition: "inline"
   end
 end

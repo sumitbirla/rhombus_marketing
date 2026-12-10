@@ -1,4 +1,5 @@
 class EmailSubscribersController < ApplicationController
+  include SafeRedirects
 
   # Public sign-up form. Subscribes the address and adds it to every
   # auto-subscribe list.
@@ -56,17 +57,6 @@ class EmailSubscribersController < ApplicationController
 
   def email_subscriber_params
     params.require(:email_subscriber).permit(:email)
-  end
-
-  # Only a path on this site: "/thanks" or "/thanks?x=1", never another
-  # host ("//evil.com", "https://evil.com", "/\\evil.com").
-  def safe_redirect_path(value)
-    path = value.to_s
-    return nil unless path.start_with?("/") && !path.start_with?("//") && !path.include?("\\")
-    uri = URI.parse(path)
-    uri.host.nil? && uri.scheme.nil? ? path : nil
-  rescue URI::InvalidURIError
-    nil
   end
 
 end

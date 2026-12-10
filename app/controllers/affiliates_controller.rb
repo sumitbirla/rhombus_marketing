@@ -1,52 +1,34 @@
 class AffiliatesController < ApplicationController
+  include SafeRedirects
 
   layout "single_column"
 
   # GET /aff/<id>?dest=xxx
+  # Counts the click on the campaign, then redirects to dest (a path on
+  # this site) or the campaign's destination, keeping utm_* parameters.
   def capture
-    aff = AffiliateCampaign.find(params[:id])
+    campaign = AffiliateCampaign.find_by(id: params[:id].to_s[/\A\d+\z/])
 
-    unless aff.nil?
-      if cookies[:acid].blank? || cookies[:acid] != params[:id]
-        sql = "UPDATE mktg_affiliate_campaigns SET raw_clicks=raw_clicks+1, unique_clicks=unique_clicks+1 WHERE id=#{params[:id]}"
-        cookies[:acid] = params[:id]
+    if campaign
+      if cookies[:acid].to_s != campaign.id.to_s
+        AffiliateCampaign.update_counters(campaign.id, raw_clicks: 1, unique_clicks: 1)
+        cookies[:acid] = campaign.id.to_s
       else
-        sql = "UPDATE mktg_affiliate_campaigns SET raw_clicks=raw_clicks+1 WHERE id=#{params[:id]}"
+        AffiliateCampaign.update_counters(campaign.id, raw_clicks: 1)
       end
-      ActiveRecord::Base.connection.execute(sql)
     end
 
-    # pass on any utm_ tracking parameters to the redirect
-    filtered_params = []
-    params.each do |k, v|
-      filtered_params << "#{k}=#{v}" if k.start_with?("utm_")
-    end
-    str = filtered_params.join("&")
-
-    # destination specified in the URL
-    unless params[:dest].blank?
-      return redirect_to params[:dest] + "?" + str
-    end
-
-    # destination specified in the campaign
-    if aff && !aff.destination_url.blank?
-      redirect_to aff.destination_url + "?" + str
-    else
-      redirect_to root_path + "?" + str
-    end
+    target = safe_redirect_path(params[:dest]) || campaign&.destination_url.presence || root_path
+    redirect_to with_query(target, utm_query), allow_other_host: true
   end
 
   # GET /ref/<key>?dest=xxx
   def referral
-    cookies[:ref_key] = {value: params[:key], expires: 30.days.from_now}
-    sql = "UPDATE core_user SET referral_clicks=referral_clicks+1 WHERE referral_key='#{params[:key]}'"
-    ActiveRecord::Base.connection.execute(sql)
+    key = params[:key].to_s
+    cookies[:ref_key] = {value: key, expires: 30.days.from_now}
+    User.where(referral_key: key).update_all("referral_clicks = referral_clicks + 1") if key.present?
 
-    unless params[:dest].blank?
-      redirect_to params[:dest]
-    else
-      redirect_to root_path
-    end
+    redirect_to safe_redirect_path(params[:dest]) || root_path
   end
 
   # GET /fbref/<key>?ddid=xxx&dest=xxx
@@ -109,15 +91,23 @@ class AffiliatesController < ApplicationController
     render 'new'
   end
 
+  # An affiliate's own page: only the signed-in user who belongs to it.
   def show
-    @user = User.find(session[:user_id])
-    @affiliate = Affiliate.find(params[:id]) #if @user.affiliate_id == params[:id]
+    @user = User.find_by(id: session[:user_id])
+    return redirect_to(root_path) if @user.nil?
+
+    @affiliate = Affiliate.find(params[:id])
+    raise ActiveRecord::RecordNotFound unless @user.affiliate_id == @affiliate.id
   end
 
   private
 
   def affiliate_params
-    params.require(:affiliate).permit!
+    # Public sign-up: contact details only. Never flags or pricing
+    # (active, discount_percent, free_shipping, tax_exempt, api_key, ...).
+    params.require(:affiliate).permit(:name, :email, :phone, :fax, :contact_person, :website,
+                                      :street1, :street2, :city, :state, :zip, :country,
+                                      :description, :summary, :tax_id, :password, :password_confirmation)
   end
 
 end
