@@ -1,50 +1,64 @@
-<%= link_to new_admin_marketing_email_list_path, class: 'btn btn-sm btn-outline-secondary float-end' do %>
-  <i class="fa fa-plus"></i> New email list
+<%= link_to new_admin_marketing_email_list_path, class: 'btn btn-sm btn-primary float-end' do %>
+  <i class="fa fa-plus"></i> New list
 <% end %>
 
-<h2>Email Lists</h2>
+<h2><i class="fa fa-list-ul"></i> Email lists</h2>
+<hr>
+
+<% with_blasts = EmailBlast.where(email_list_id: @email_lists.map(&:id)).distinct.pluck(:email_list_id).to_set %>
 
 <%= will_paginate @email_lists %>
 <table class="table table-striped table-sm">
+  <thead>
   <tr>
     <th>Name</th>
-    <th>Last Dispatch</th>
-    <th class="calign">Subcribers</th>
-    <th class="calign">Blasts</th>
-    <th class="calign">Auto Subscribe</th>
-    <th class="calign">User Managable</th>
-    <th>&nbsp;</th>
+    <th class="text-end">Subscribers</th>
+    <th class="text-end" title="Blasts sent, not counting tests">Blasts sent</th>
+    <th>Last sent</th>
+    <th>Options</th>
+    <th class="actions"></th>
   </tr>
+  </thead>
+  <tbody>
   <% @email_lists.each do |list|
-    cnt = @counts.find { |x| x[0] == list.id }
-  %>
+    cnt = @counts.find { |x| x[0] == list.id } || [list.id, 0, 0, nil] %>
     <tr>
-      <td><%= link_to list.name, admin_marketing_email_subscribers_path(email_list_id: list.id) %></td>
-      <td><%= cnt[3] ? systime_short(cnt[3]) : "- never -" %></td>
-      <td class="calign"><%= number_with_delimiter(cnt[1], delimiter: ",") %></td>
-      <td class="calign"><%= cnt[2] %></td>
-      <td class="calign"><%= tick list.auto_subscribe %></td>
-      <td class="calign"><%= tick list.user_managable %></td>
+      <td class="fw-semibold"><%= link_to list.name, admin_marketing_email_subscribers_path(email_list_id: list.id), title: "View subscribers" %></td>
+      <td class="text-end"><%= number_with_delimiter(cnt[1]) %></td>
+      <td class="text-end"><%= cnt[2].to_i > 0 ? number_with_delimiter(cnt[2]) : tag.span("0", class: "light") %></td>
+      <td class="text-nowrap">
+        <% if cnt[3] %>
+          <span title="<%= systime cnt[3] %>"><%= time_ago_in_words cnt[3] %> ago</span>
+        <% else %>
+          <span class="light">Never</span>
+        <% end %>
+      </td>
       <td>
-        <%= link_to "edit", edit_admin_marketing_email_list_path(list) %> &nbsp;
-        <%= link_to "delete",
-                    {action: "destroy", id: list.id},
-                    method: :delete,
-                    data: {confirm: "Are you sure?"} %>
+        <% if list.auto_subscribe %><span class="badge text-bg-info" title="Everyone who signs up through the subscribe form is added to this list">Auto-subscribe</span><% end %>
+        <% if list.user_managable %><span class="badge text-bg-light border" title="Shown on the account email preferences page, where users can opt in or out">User managed</span><% end %>
+      </td>
+      <td class="actions">
+        <%= link_to "edit", edit_admin_marketing_email_list_path(list) %>
+        <% if with_blasts.include?(list.id) %>
+          <span class="text-body-tertiary" title="Email blasts use this list, so it can't be deleted"><i class="fa fa-lock"></i></span>
+        <% else %>
+          <%= link_to "delete",
+                      {action: "destroy", id: list.id},
+                      method: :delete,
+                      data: {confirm: "Delete the list #{list.name}? Its #{pluralize(cnt[1].to_i, 'subscription')} will be deleted too."} %>
+        <% end %>
       </td>
     </tr>
   <% end %>
+  </tbody>
 </table>
 
 <%= render 'admin/shared/table_summary', data: @email_lists %>
 
 
-<% content_for :title do %>
-  Email Lists
-<% end %>
-
+<% content_for :title, "Email lists" %>
 
 <% content_for :breadcrumbs do %>
   <li><a href="#">Marketing</a></li>
-  <li class="active">Email Lists</li>
+  <li class="active">Email lists</li>
 <% end %>
