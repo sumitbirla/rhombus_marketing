@@ -3,7 +3,7 @@
   <div class="float-end d-flex gap-2">
     <% if eb.html_body_url.present? %>
       <%= link_to eb.html_body_url, target: "_blank", rel: "noopener", class: 'btn btn-sm btn-outline-secondary' do %>
-        <i class="fa fa-eye"></i> Preview HTML
+        <i class="fa-regular fa-eye"></i> Preview HTML
       <% end %>
     <% end %>
     <%= link_to test_admin_marketing_email_blast_path(eb), method: :post, class: 'btn btn-sm btn-outline-secondary',
