@@ -14,7 +14,7 @@ class Admin::Marketing::EmailSubscribersController < Admin::BaseController
   end
 
   def new
-    @email_subscriber = authorize EmailSubscriber.new(email: 'New email', bounces: 0)
+    @email_subscriber = authorize EmailSubscriber.new(bounces: 0)
     render 'edit'
   end
 
@@ -98,7 +98,7 @@ class Admin::Marketing::EmailSubscribersController < Admin::BaseController
   private
 
   def email_subscriber_params
-    params.require(:email_subscriber).permit!
+    params.require(:email_subscriber).permit(:email, :name, :opted_out, :reported_spam, :bounces, :data1, :data2)
   end
 
 end
