@@ -11,7 +11,7 @@ class Admin::Marketing::AffiliateCampaignsController < Admin::BaseController
   end
 
   def new
-    @affiliate_campaign = authorize AffiliateCampaign.new(name: 'New campaign', raw_clicks: 0, unique_clicks: 0, signups: 0, orders: 0, destination_url: '/', signup_commission: 0.0, sale_commission: 10.0)
+    @affiliate_campaign = authorize AffiliateCampaign.new(opens: 0, raw_clicks: 0, unique_clicks: 0, signups: 0, orders: 0, destination_url: '/', signup_commission: 0.0, sale_commission: 10.0)
     render 'edit'
   end
 

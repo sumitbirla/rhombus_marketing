@@ -1,42 +1,83 @@
-<h2><%= @affiliate_campaign.name %></h2>
+<% ac = @affiliate_campaign %>
+<h2><i class="fa fa-bullhorn"></i> <%= ac.persisted? ? "Edit campaign #{ac.name_was}" : "New campaign" %></h2>
 <hr/>
 
-<%= simple_form_for [:admin, :marketing, @affiliate_campaign] do |f| %>
-
+<%= simple_form_for [:admin, :marketing, ac], admin_layout: :vertical, html: { class: "admin-edit admin-edit-narrow" } do |f| %>
   <%= render 'admin/shared/error_messages', object: f.object %>
 
-  <%= f.association :affiliate %>
-  <%= f.input :name %>
-  <%= f.input :destination_url %>
-  <%= f.input :signup_commission %>
-  <%= f.input :sale_commission %>
-  <%= f.input :start_date, as: :datetimepicker %>
-  <%= f.input :end_date, as: :datetimepicker %>
-  <%= f.input :record_history %>
-  <%= f.input :opens %>
-  <%= f.input :raw_clicks %>
-  <%= f.input :unique_clicks %>
-  <%= f.input :signups %>
-  <%= f.input :orders %>
+  <div class="card mb-4">
+    <div class="card-header">Campaign</div>
+    <div class="card-body row g-3">
+      <%= f.association :affiliate, collection: Affiliate.order(:name), wrapper_html: { class: "col-sm-6 mb-0" } %>
+      <%= f.input :name, input_html: { placeholder: "e.g. Spring newsletter" }, wrapper_html: { class: "col-sm-6 mb-0" } %>
+      <%= f.input :destination_url, label: "Destination", hint: "Where the campaign link sends visitors, e.g. / or /collections/sale",
+                  wrapper_html: { class: "col-12 mb-0" } %>
+      <% if ac.persisted? %>
+        <div class="col-12">
+          <label class="form-label">Campaign link <span class="form-text">— share this; clicks are counted, then it redirects to the destination</span></label>
+          <input type="text" class="form-control admin-mono" readonly value="<%= request.base_url %>/aff/<%= ac.id %>" aria-label="Campaign link">
+        </div>
+      <% end %>
+      <%= f.input :start_date, as: :datetimepicker, wrapper_html: { class: "col-sm-6 mb-0" } %>
+      <%= f.input :end_date, as: :datetimepicker, wrapper_html: { class: "col-sm-6 mb-0" } %>
+    </div>
+  </div>
 
+  <div class="card mb-4">
+    <div class="card-header">Commission</div>
+    <div class="card-body row g-3">
+      <%= f.input :signup_commission, label: "Per sign-up", wrapper_html: { class: "col-sm-6 mb-0" } do %>
+        <div class="input-group">
+          <span class="input-group-text">$</span>
+          <%= f.number_field :signup_commission, step: "0.01", min: 0,
+                             value: (format("%.2f", ac.signup_commission) if ac.signup_commission),
+                             class: "form-control text-end#{' is-invalid' if ac.errors[:signup_commission].any?}" %>
+        </div>
+      <% end %>
+      <%= f.input :sale_commission, label: "Per sale", wrapper_html: { class: "col-sm-6 mb-0" } do %>
+        <div class="input-group">
+          <%= f.number_field :sale_commission, step: "0.01", min: 0,
+                             value: (format("%.2f", ac.sale_commission) if ac.sale_commission),
+                             class: "form-control text-end#{' is-invalid' if ac.errors[:sale_commission].any?}" %>
+          <span class="input-group-text">% of order</span>
+        </div>
+      <% end %>
+    </div>
+  </div>
 
-  <%= button_tag "Save changes", :class => "btn btn-primary", data: {disable_with: "<i class='fa fa-spinner fa-spin'></i> Please wait ..."} %>
+  <div class="card mb-4">
+    <div class="card-header">Counters</div>
+    <div class="card-body row g-3">
+      <% [[:opens, "Opens"], [:raw_clicks, "Clicks"], [:unique_clicks, "Unique clicks"], [:signups, "Sign-ups"], [:orders, "Orders"]].each do |attr, label| %>
+        <%= f.input attr, label: label, wrapper_html: { class: "col-6 col-sm mb-0" } do %>
+          <%= f.number_field attr, min: 0, class: "form-control text-end#{' is-invalid' if ac.errors[attr].any?}" %>
+        <% end %>
+      <% end %>
+      <div class="col-12 form-text mt-1">Updated automatically as the link is used; edit only to correct or reset them.</div>
+      <div class="col-12">
+        <div class="form-check mb-0">
+          <%= f.check_box :record_history, class: "form-check-input" %>
+          <%= f.label :record_history, "Record history", class: "form-check-label" %>
+        </div>
+      </div>
+    </div>
+  </div>
 
+  <div class="d-flex align-items-center gap-3">
+    <%= button_tag "Save campaign", class: "btn btn-primary", data: {disable_with: "<i class='fa fa-spinner fa-spin'></i> Saving…"} %>
+    <%= link_to "Cancel", admin_marketing_affiliate_campaigns_path, class: "btn btn-link text-body-secondary" %>
+  </div>
 <% end %>
 
 
-
-<% content_for :title do %>
-  Affiliate Campaigns: <%= @affiliate_campaign.name %>
-<% end %>
+<% content_for :title, ac.persisted? ? "Campaign #{ac.name_was}" : "New campaign" %>
 
 <% content_for :menu do
   render "admin/shared/marketing_menu"
 end %>
 
-
 <% content_for :breadcrumbs do %>
   <li><a href="#">Marketing</a></li>
-  <li><%= link_to "Affiliate Campaigns", admin_marketing_affiliate_campaigns_path %></li>
-  <li class="active"><%= @affiliate_campaign.name %></li>
+  <li><%= link_to "Affiliate campaigns", admin_marketing_affiliate_campaigns_path %></li>
+  <li class="active"><%= ac.persisted? ? ac.name_was : "New" %></li>
 <% end %>
