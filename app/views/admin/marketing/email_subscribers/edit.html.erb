@@ -94,10 +94,6 @@
 
 <% content_for :title, sub.persisted? ? "Subscriber #{sub.email_was}" : "New subscriber" %>
 
-<% content_for :menu do
-  render "admin/shared/marketing_menu"
-end %>
-
 <% content_for :breadcrumbs do %>
   <li><a href="#">Marketing</a></li>
   <li><%= link_to "Subscribers", admin_marketing_email_subscribers_path %></li>

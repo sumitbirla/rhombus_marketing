@@ -72,10 +72,6 @@
 
 <% content_for :title, ac.persisted? ? "Campaign #{ac.name_was}" : "New campaign" %>
 
-<% content_for :menu do
-  render "admin/shared/marketing_menu"
-end %>
-
 <% content_for :breadcrumbs do %>
   <li><a href="#">Marketing</a></li>
   <li><%= link_to "Affiliate campaigns", admin_marketing_affiliate_campaigns_path %></li>
